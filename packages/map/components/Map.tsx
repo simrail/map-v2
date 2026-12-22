@@ -50,6 +50,31 @@ type MapProps = {
 	serverId: string | string[];
 };
 
+const DEFAULT_CENTER: [number, number] = [50.270908, 19.039993];
+
+const getStationsCenter = (stations: Station[]): [number, number] | null => {
+	let latitudeSum = 0;
+	let longitudeSum = 0;
+	let count = 0;
+
+	for (const station of stations) {
+		const latitude = station.Latititude;
+		const longitude = station.Longitude;
+		if (
+			!Number.isFinite(latitude) ||
+			!Number.isFinite(longitude) ||
+			(latitude === 0 && longitude === 0)
+		) {
+			continue;
+		}
+		latitudeSum += latitude;
+		longitudeSum += longitude;
+		count++;
+	}
+
+	return count > 0 ? [latitudeSum / count, longitudeSum / count] : null;
+};
+
 const getTrainStopKey = (train: Train) => train.id ?? train.TrainNoLocal;
 
 const Tooltip = ({ label, children }: TooltipProps) => (
@@ -291,6 +316,10 @@ const LeaftletMap = ({ serverId }: MapProps) => {
 			</main>
 		);
 
+	const stationsCenter = getStationsCenter(stations);
+	const initialCenter =
+		!trainId && stationsCenter ? stationsCenter : DEFAULT_CENTER;
+
 	return (
 		<>
 			{dataError && (
@@ -307,7 +336,7 @@ const LeaftletMap = ({ serverId }: MapProps) => {
 			/>
 			<MapContainer
 				className={mapStyles.mapCanvas}
-				center={[50.270908, 19.039993]}
+				center={initialCenter}
 				zoom={10}
 				ref={setMap}
 				scrollWheelZoom={true}
